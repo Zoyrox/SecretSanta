@@ -60,8 +60,9 @@ Il repository non contiene nomi, numeri di telefono, la tua email o codici: tutt
 5. Per ogni persona: «Invia su WhatsApp» (premi tu Invia). «Messaggio per il gruppo» apre WhatsApp con link e spiegazione, senza codici.
 6. Nella lista vedi per ognuno se il codice è «non ancora usato» oppure «usato il … alle …». Non vedi mai l'abbinamento.
 7. Se qualcuno perde il nome: «Nuovo codice» annulla il vecchio e ne crea uno che mostra lo stesso abbinamento, senza farlo vedere a te.
-8. «Rifai estrazione» chiede conferma, ti dice quante persone hanno già aperto il codice, annulla tutti i vecchi codici ed estrae di nuovo.
-9. Se aggiungi, rimuovi o rinomini qualcuno dopo l'estrazione, il pannello avvisa che va rifatta tutta e blocca l'invio dei codici finché non l'hai fatto. Cambiare solo il telefono non richiede di rifare.
+8. «Verifica estrazione» controlla, nel tuo browser, che ognuno regali a una persona diversa e riceva da una sola, che nessuno abbia estratto se stesso, che non ci siano scambi reciproci (se li avevi vietati) e che ogni codice mostrerà il nome giusto. Mostra solo l'esito, mai chi regala a chi.
+9. «Rifai estrazione» chiede conferma, ti dice quante persone hanno già aperto il codice, annulla tutti i vecchi codici ed estrae di nuovo.
+10. Se aggiungi, rimuovi o rinomini qualcuno dopo l'estrazione, il pannello avvisa che va rifatta tutta e blocca l'invio dei codici finché non l'hai fatto. Cambiare solo il telefono non richiede di rifare.
 
 ## Personalizzare la scena della collega
 

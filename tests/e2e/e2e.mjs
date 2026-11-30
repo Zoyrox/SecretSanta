@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { recuperaDestinatario, decifraNome, normalizzaCodice } from "../../js/crypto.js";
+import { recuperaDestinatario, decifraNome, normalizzaCodice, offuscaDestinatario } from "../../js/crypto.js";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const QUI = path.dirname(fileURLToPath(import.meta.url));
@@ -206,6 +206,36 @@ try {
       assert.ok(!riga.includes(persone.get(r).name) || persone.get(r).name.includes(persone.get(g).name) || persone.get(g).name.includes(persone.get(r).name));
     }
     ok("nel pannello non compare nessun abbinamento (né nomi accanto, né codici, né dati cifrati nel DOM)");
+  }
+
+  // -- verifica dell'estrazione: solo l'esito, mai chi regala a chi
+  {
+    const nomi = [...persone.values()].map((p) => p.name);
+    const leggiEsito = async () => {
+      await admin.click("#btn-verifica");
+      await admin.waitForSelector("dialog[open]");
+      const t = await admin.textContent("dialog");
+      assert.ok(!nomi.some((n) => t.includes(n)), "l'esito della verifica non deve contenere nomi");
+      await admin.click("dialog .bottone");
+      await admin.waitForSelector("dialog[open]", { state: "detached" }).catch(() => {});
+      return t;
+    };
+    assert.match(await leggiEsito(), /Verifica superata/);
+    ok("«Verifica estrazione»: esito positivo, senza nomi né abbinamenti");
+
+    // prova negativa: simulo un'estrazione corrotta (due persone con lo stesso destinatario)
+    const [gA, gB] = [...m.keys()];
+    const originale = (await leggiTutto(edId)).segreti.get(gB).receiverEnc;
+    await dati((db) => updateDoc(doc(db, "editions", edId, "secrets", gB), { receiverEnc: "x" }));
+    await dati(async (db) => updateDoc(doc(db, "editions", edId, "secrets", gB), { receiverEnc: await offuscaDestinatario(edId, gB, m.get(gA)) }));
+    await admin.waitForTimeout(900);
+    const t2 = await leggiEsito();
+    assert.match(t2, /Verifica NON superata/);
+    assert.match(t2, /più di un regalo|se stesso|nome sbagliato/);
+    await dati((db) => updateDoc(doc(db, "editions", edId, "secrets", gB), { receiverEnc: originale }));
+    await admin.waitForTimeout(900);
+    assert.match(await leggiEsito(), /Verifica superata/);
+    ok("«Verifica estrazione»: riconosce un'estrazione corrotta (destinatario ripetuto) e poi torna positiva dopo il ripristino");
   }
 
   // -- WhatsApp

@@ -22,14 +22,20 @@ export function avviaNeve(canvas) {
   if (!canvas || movimentoRidotto()) return;
   const { ctx, stato } = preparaCanvas(canvas);
   const quanti = () => Math.max(35, Math.min(110, Math.round((stato.w * stato.h) / 11000)));
-  const nuovo = (inAlto) => ({
-    x: Math.random() * stato.w,
-    y: inAlto ? -10 : Math.random() * stato.h,
-    r: 1 + Math.random() * 3,
-    v: 0.4 + Math.random() * 1.1,
-    fase: Math.random() * Math.PI * 2,
-    ampiezza: 0.3 + Math.random() * 0.8,
-  });
+  const nuovo = (inAlto) => {
+    const grande = Math.random() < 0.28; // i cristalli grandi stanno "davanti", quelli piccoli sullo sfondo
+    return {
+      x: Math.random() * stato.w,
+      y: inAlto ? -14 : Math.random() * stato.h,
+      r: grande ? 3.2 + Math.random() * 2.4 : 1 + Math.random() * 2.2,
+      cristallo: grande,
+      v: grande ? 0.9 + Math.random() * 0.9 : 0.35 + Math.random() * 0.8,
+      fase: Math.random() * Math.PI * 2,
+      ampiezza: 0.3 + Math.random() * 0.9,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.03,
+    };
+  };
   let fiocchi = Array.from({ length: quanti() }, () => nuovo(false));
   let t = 0;
   function frame() {
@@ -40,13 +46,32 @@ export function avviaNeve(canvas) {
       while (fiocchi.length < n) fiocchi.push(nuovo(true));
       if (fiocchi.length > n) fiocchi.length = n;
       for (const f of fiocchi) {
-        f.y += f.v * (0.6 + f.r / 4);
+        f.y += f.v;
         f.x += Math.sin(t * 0.9 + f.fase) * f.ampiezza;
-        if (f.y > stato.h + 10) Object.assign(f, nuovo(true));
-        ctx.beginPath();
-        ctx.fillStyle = `rgba(255,255,255,${0.35 + f.r / 6})`;
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
+        f.rot += f.vr;
+        if (f.y > stato.h + 14) Object.assign(f, nuovo(true));
+        if (f.cristallo) {
+          const s = f.r * 2.4;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.strokeStyle = "rgba(255,250,240,.92)";
+          ctx.lineWidth = 1.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          for (let i = 0; i < 3; i++) {
+            const a = (i * Math.PI) / 3;
+            ctx.moveTo(-Math.cos(a) * s, -Math.sin(a) * s);
+            ctx.lineTo(Math.cos(a) * s, Math.sin(a) * s);
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(255,250,240,${0.45 + f.r / 5})`;
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
     requestAnimationFrame(frame);
@@ -54,7 +79,7 @@ export function avviaNeve(canvas) {
   requestAnimationFrame(frame);
 }
 
-const COLORI = ["#c1121f", "#e32636", "#f4c542", "#ffe27a", "#1f8a4c", "#2fbf71", "#ffffff"];
+const COLORI = ["#d6342a", "#f0a82e", "#f6ecd7", "#3e9a68", "#f7c9bd", "#a9dcc0", "#d6342a", "#f0a82e"];
 
 export function creaCoriandoli(canvas) {
   if (!canvas) return { scoppia() {} };

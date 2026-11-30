@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0a2e1d">
+  <meta name="theme-color" content="#163d30">
   <title>Secret Santa · Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Fraunces:ital,opsz,wght@0,9..144,800;0,9..144,900;1,9..144,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/tema.css">
   <link rel="stylesheet" href="css/admin.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23163d30'/%3E%3Cpath d='M32 8l7 17 18 1-14 11 5 18-16-10-16 10 5-18L7 26l18-1z' fill='%23f0a82e'/%3E%3C/svg%3E">
 </head>
 <body class="admin">
   <main id="app">
@@ -36,14 +36,14 @@
     <!-- Pannello -->
     <section id="vista-app" class="nascosto">
       <header class="barra">
-        <h1>Secret Santa 🎅</h1>
+        <h1>Secret Santa<small>Pannello organizzatore</small></h1>
         <div class="utente"><span id="utente"></span><br><button id="btn-esci" class="bottone chiaro piccolo" type="button">Esci</button></div>
       </header>
 
       <div class="carta">
         <label for="sel-edizione" style="margin-top:0">Edizione</label>
         <select id="sel-edizione" class="campo"></select>
-        <div class="riga-azioni"><button id="btn-nuova-ed" class="bottone verde piccolo" type="button">＋ Nuova edizione</button></div>
+        <div class="riga-azioni"><button id="btn-nuova-ed" class="bottone verde piccolo" type="button">+ Nuova edizione</button></div>
       </div>
 
       <div id="contenuto" class="nascosto">

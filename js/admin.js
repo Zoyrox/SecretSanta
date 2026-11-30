@@ -217,22 +217,22 @@ function disegna() {
   $("sez-edizione").replaceChildren(
     h("h2", {}, ed.name, sola ? h("span", { class: "pill-sola-lettura" }, "Archiviata · sola lettura") : null),
     h("p", { class: "tenue" }, `Anno ${ed.year}`),
-    h("p", {}, "🎁 Budget: ", h("strong", {}, ed.budget || "—")),
-    h("p", {}, "📅 Quando: ", h("strong", {}, fmtData(ed.date, ed.time) || "—")),
-    h("p", {}, "📍 Dove: ", h("strong", {}, ed.place || "—")),
+    h("p", {}, "Budget: ", h("strong", {}, ed.budget || "—")),
+    h("p", {}, "Quando: ", h("strong", {}, fmtData(ed.date, ed.time) || "—")),
+    h("p", {}, "Dove: ", h("strong", {}, ed.place || "—")),
     h("p", { class: "tenue" }, "Link del sito: ", h("strong", {}, urlSito())),
     h("div", { class: "riga-azioni" },
-      sola ? null : h("button", { class: "bottone chiaro piccolo", type: "button", onclick: modificaEdizione }, "✏️ Modifica"),
-      h("button", { class: "bottone chiaro piccolo", type: "button", onclick: copiaLink }, "📋 Copia link"),
+      sola ? null : h("button", { class: "bottone chiaro piccolo", type: "button", onclick: modificaEdizione }, "Modifica"),
+      h("button", { class: "bottone chiaro piccolo", type: "button", onclick: copiaLink }, "Copia link"),
       h("button", { class: "bottone chiaro piccolo", type: "button", onclick: archivia }, sola ? "Riapri edizione" : "Archivia"),
-      h("button", { class: "bottone chiaro piccolo", type: "button", onclick: eliminaEdizione }, "🗑 Elimina")),
+      h("button", { class: "bottone chiaro piccolo", type: "button", onclick: eliminaEdizione }, "Elimina")),
   );
 
   // -- stato
   const usati = [...S.codici.values()].filter((c) => c.used).length;
   let stato;
   if (!ed.drawn) stato = h("div", { class: "stato neutro" }, "Estrazione non ancora fatta. Aggiungi almeno 3 partecipanti e premi «Estrai».");
-  else if (stantio) stato = h("div", { class: "stato attenzione" }, "⚠️ Dopo l'estrazione hai aggiunto, rimosso o rinominato qualcuno: va rifatta tutta. L'invio dei codici è bloccato finché non premi «Rifai estrazione».");
+  else if (stantio) stato = h("div", { class: "stato attenzione" }, "Attenzione: dopo l'estrazione hai aggiunto, rimosso o rinominato qualcuno: va rifatta tutta. L'invio dei codici è bloccato finché non premi «Rifai estrazione».");
   else stato = h("div", { class: "stato ok" }, `Estrazione fatta. Codici usati: ${usati} su ${S.codici.size}.`);
   $("sez-stato").replaceChildren(stato);
 
@@ -273,10 +273,10 @@ function rigaPersona(id, p, ed, sola, stantio) {
         class: "bottone verde piccolo", type: "button", disabled: !puoInviare,
         title: stantio ? "Rifai prima l'estrazione" : cod && cod.used ? "Codice già usato: crea un nuovo codice" : "",
         onclick: () => inviaWhatsApp(id),
-      }, "💬 Invia su WhatsApp"),
-      h("button", { class: "bottone chiaro piccolo", type: "button", disabled: !puoRifare, onclick: () => nuovoCodice(id) }, "🔑 Nuovo codice"),
-      h("button", { class: "bottone chiaro piccolo", type: "button", onclick: () => modificaPersona(id) }, "✏️"),
-      h("button", { class: "bottone chiaro piccolo", type: "button", onclick: () => rimuoviPersona(id), "aria-label": `Rimuovi ${p.name}` }, "🗑")),
+      }, "Invia su WhatsApp"),
+      h("button", { class: "bottone chiaro piccolo", type: "button", disabled: !puoRifare, onclick: () => nuovoCodice(id) }, "Nuovo codice"),
+      h("button", { class: "bottone chiaro piccolo", type: "button", onclick: () => modificaPersona(id) }, "Modifica"),
+      h("button", { class: "bottone chiaro piccolo", type: "button", onclick: () => rimuoviPersona(id), "aria-label": `Rimuovi ${p.name}` }, "Rimuovi")),
   );
 }
 
@@ -377,7 +377,7 @@ function anteprimaTel(el, out) {
   const v = el.value.trim();
   if (!v) { out.textContent = ""; return null; }
   const r = normalizzaTelefono(v);
-  out.textContent = r.ok ? `Verrà salvato come: ${r.bello}` : `⚠️ ${r.errore}`;
+  out.textContent = r.ok ? `Verrà salvato come: ${r.bello}` : `Attenzione: ${r.errore}`;
   return r;
 }
 pTel.addEventListener("input", () => anteprimaTel(pTel, $("p-anteprima")));

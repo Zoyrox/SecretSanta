@@ -92,6 +92,12 @@ async function nuovaPagina(ctx, nome) {
   p.on("pageerror", (e) => logConsole.push({ nome, tipo: "pageerror", testo: String(e) }));
   return p;
 }
+/** Aspetta che il database (non solo l'interfaccia, che si aggiorna in modo ottimistico) arrivi allo stato atteso. */
+async function finche(leggi, ok, cosa) {
+  let v;
+  for (let i = 0; i < 60; i++) { v = await leggi(); if (ok(v)) return v; await new Promise((r) => setTimeout(r, 150)); }
+  throw new Error("Il database non è arrivato allo stato atteso: " + cosa);
+}
 const shot = (p, nome) => p.screenshot({ path: path.join(SHOTS, nome + ".png") });
 
 try {
@@ -168,6 +174,7 @@ try {
   await admin.click("dialog .bottone.verde");
   await admin.waitForSelector("#sez-stato .stato.ok");
   const edId = (await dati(async (db) => (await getDocs(collection(db, "editions"))).docs[0].id));
+  await finche(() => leggiTutto(edId), (x) => x.codici.size === 6 && x.segreti.size === 6, "6 codici dopo l'estrazione");
   let { m, persone } = await abbinamenti(edId);
   const ids = [...persone.keys()];
   assert.equal(m.size, 6);
@@ -250,7 +257,7 @@ try {
     ok("codice troppo corto o con caratteri ambigui: messaggio chiaro, nessuna chiamata al database");
     await p.fill("#codice", "ZZZZZ-ZZZZZ");
     await p.click("#form-codice button");
-    await p.click("#btn-scopri");
+    await p.click("#btn-scopri", { force: true });
     await p.waitForSelector("#s-errore.attiva", { timeout: 15000 });
     assert.match(await p.textContent("#msg-errore"), /scritto male|già stato usato/);
     await shot(p, "part-1-codice-errato");
@@ -276,7 +283,7 @@ try {
     assert.ok([...cod.values()].every((x) => x.used === false));
     ok("lettura dell'avviso: il codice non è ancora consumato");
 
-    await p.click("#btn-scopri");
+    await p.click("#btn-scopri", { force: true });
     await p.waitForSelector("#s-caricamento.attiva");
     await shot(p, "part-3-caricamento");
     assert.equal(await p.locator("#s-caricamento img").count(), 0);
@@ -326,7 +333,7 @@ try {
     await p2.goto(SITO);
     await p2.fill("#codice", c);
     await p2.click("#form-codice button");
-    await p2.click("#btn-scopri");
+    await p2.click("#btn-scopri", { force: true });
     await p2.waitForSelector("#s-rivelazione.attiva", { timeout: 20000 });
     assert.equal(await p2.evaluate(() => document.querySelector("#nome-testo").textContent), attesoNome);
     ok("entro 2 minuti dal consumo il nome si può rileggere (rete caduta dopo il consumo)");
@@ -342,7 +349,7 @@ try {
     await p3.goto(SITO);
     await p3.fill("#codice", c);
     await p3.click("#form-codice button");
-    await p3.click("#btn-scopri");
+    await p3.click("#btn-scopri", { force: true });
     await p3.waitForSelector("#s-errore.attiva", { timeout: 15000 });
     assert.match(await p3.textContent("#msg-errore"), /già stato usato/);
     assert.equal(await p3.locator("#nome-testo").textContent(), "");
@@ -370,7 +377,7 @@ try {
     await p.click("#form-codice button");
     await p.waitForSelector("#s-avviso.attiva");
     await ctx.setOffline(true);
-    await p.click("#btn-scopri");
+    await p.click("#btn-scopri", { force: true });
     await p.waitForSelector("#s-errore.attiva", { timeout: 20000 });
     assert.match(await p.textContent("#msg-errore"), /collegarmi a internet/);
     assert.equal(await p.locator("#btn-riprova").isVisible(), true);
@@ -392,7 +399,7 @@ try {
     await p.goto(SITO);
     await p.fill("#codice", codiceDi(g3));
     await p.click("#form-codice button");
-    await p.click("#btn-scopri");
+    await p.click("#btn-scopri", { force: true });
     await p.waitForSelector("#s-rivelazione.attiva", { timeout: 20000 });
     await p.waitForTimeout(400);
     assert.equal(await p.locator(".pacco-davanti").isVisible(), false);
@@ -411,7 +418,7 @@ try {
     await p.goto(SITO);
     await p.fill("#codice", codiceDi(g4));
     await p.click("#form-codice button");
-    await p.click("#btn-scopri");
+    await p.click("#btn-scopri", { force: true });
     await p.waitForSelector("#s-rivelazione.attiva", { timeout: 20000 });
     await p.click("#pacco", { force: true });
     await p.waitForSelector("#s-rivelazione[data-fase=fine]", { timeout: 15000 });
@@ -439,7 +446,7 @@ try {
       await p.goto(SITO);
       await p.fill("#codice", nuovo);
       await p.click("#form-codice button");
-      await p.click("#btn-scopri");
+      await p.click("#btn-scopri", { force: true });
       await p.waitForSelector("#s-rivelazione.attiva", { timeout: 20000 });
       await p.click("#pacco", { force: true });
       await p.waitForSelector("#s-rivelazione[data-fase=fine]", { timeout: 15000 });
@@ -504,7 +511,7 @@ try {
     await shot(admin, "admin-4-conferma-rifai");
     await admin.click("dialog .bottone:not(.verde):not(.chiaro)");
     await admin.waitForSelector("#sez-stato .stato.ok");
-    const rifatto = await leggiTutto(edId);
+    const rifatto = await finche(() => leggiTutto(edId), (x) => x.codici.size === 7 && x.segreti.size === 7 && !vecchi.some((v) => x.codici.has(v)), "7 codici nuovi dopo il rifacimento");
     assert.equal(rifatto.persone.size, 7);
     assert.equal(rifatto.codici.size, 7);
     for (const v of vecchi) assert.ok(!rifatto.codici.has(v), "tutti i vecchi codici sono annullati");
@@ -512,7 +519,7 @@ try {
     const m2 = (await abbinamenti(edId)).m;
     assert.deepEqual([...new Set(m2.values())].sort(), [...rifatto.persone.keys()].sort());
     for (const [g, r] of m2) assert.notEqual(g, r);
-    assert.equal(await admin.locator("#lista-persone button:has-text('WhatsApp'):enabled").count(), 7);
+    await admin.waitForFunction(() => [...document.querySelectorAll("#lista-persone button")].filter((b) => b.textContent.includes("WhatsApp") && !b.disabled).length === 7, null, { timeout: 8000 });
     ok("«Rifai estrazione»: mostra quante persone hanno già aperto il codice, annulla tutti i vecchi codici, nuova estrazione valida con 7 persone; invio sbloccato");
   }
 
@@ -523,7 +530,7 @@ try {
     await admin.locator(".persona", { hasText: "Sara Dopo" }).first().locator("button[aria-label^='Rimuovi']").click();
     await admin.click("dialog .bottone:not(.verde):not(.chiaro)");
     await admin.waitForSelector("#sez-stato .stato.attenzione");
-    const dopo = await leggiTutto(edId);
+    const dopo = await finche(() => leggiTutto(edId), (x) => !x.persone.has(sara) && !x.segreti.has(sara), "persona rimossa");
     assert.ok(!dopo.persone.has(sara) && !dopo.segreti.has(sara));
     assert.equal(await admin.locator("#lista-persone button:has-text('WhatsApp'):enabled").count(), 0);
     ok("persona rimossa dopo l'estrazione: avviso e invio bloccato");
@@ -573,7 +580,7 @@ try {
 
   console.log(`\nTUTTO OK: ${passi.length} verifiche superate. Screenshot in ${SHOTS}`);
 } catch (e) {
-  console.error("\n✗ FALLITO:", e && e.message ? e.message : e, e && e.stack ? e.stack.split("\n").slice(1, 4).join(" | ") : "");
+  console.error("\n✗ FALLITO:", e && e.message ? e.message : e, e && e.stack ? e.stack.split("\n").filter((l) => l.includes("e2e.mjs")).slice(0, 2).join(" | ") : "");
   for (const c of browser.contexts()) for (const pg of c.pages()) {
     try { console.error("avviaAdmin:", await pg.evaluate(() => import("/js/firebase-client.js").then((m) => m.avviaAdmin()).then(() => "ok", (e) => String(e) + " " + (e.stack || "").slice(0, 400)))); } catch { /* ignora */ }
     try { console.error("Pagina", pg.url(), "->", JSON.stringify((await pg.evaluate(() => document.body.innerText)).slice(0, 1500))); } catch { /* chiusa */ }

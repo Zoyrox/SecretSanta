@@ -1,0 +1,78 @@
+/* Tema natalizio condiviso: rosso, verde, oro. Pensato prima per il telefono. */
+
+:root {
+  --rosso: #c1121f;
+  --rosso-scuro: #8d0b17;
+  --verde: #14532d;
+  --verde-scuro: #0a2e1d;
+  --verde-notte: #06201a;
+  --oro: #f4c542;
+  --oro-scuro: #c9981b;
+  --crema: #fff7e6;
+  --carta: #f7e7c3;
+  --inchiostro: #3b2412;
+  --testo: #fff8ea;
+  --testo-tenue: #cfe3d4;
+  --raggio: 20px;
+  --font-titoli: "Mountains of Christmas", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-testo: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font-testo);
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--testo);
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(244, 197, 66, 0.22), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(193, 18, 31, 0.28), transparent 50%),
+    linear-gradient(180deg, var(--verde) 0%, var(--verde-scuro) 55%, var(--verde-notte) 100%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3 { font-family: var(--font-titoli); line-height: 1.1; margin: 0 0 .4em; }
+p { margin: 0 0 .8em; }
+.nascosto { display: none !important; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Bottoni grandi */
+.bottone {
+  appearance: none; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  min-height: 56px; padding: 0 1.4em; width: 100%;
+  font: inherit; font-weight: 800; font-size: 1.1rem; letter-spacing: .02em;
+  color: #fff; background: linear-gradient(180deg, #e32636, var(--rosso) 60%, var(--rosso-scuro));
+  border-radius: 999px;
+  box-shadow: 0 6px 0 #6d0711, 0 10px 22px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.bottone:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #6d0711, 0 4px 10px rgba(0, 0, 0, .35); }
+.bottone:disabled { filter: grayscale(.8) brightness(.8); cursor: not-allowed; }
+.bottone.oro { color: #3a2600; background: linear-gradient(180deg, #ffe27a, var(--oro) 60%, var(--oro-scuro)); box-shadow: 0 6px 0 #8a6409, 0 10px 22px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .6); }
+.bottone.oro:active:not(:disabled) { box-shadow: 0 2px 0 #8a6409, 0 4px 10px rgba(0, 0, 0, .35); }
+.bottone.secondario { color: var(--testo); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.bottone:focus-visible, .campo:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+
+.campo {
+  width: 100%; min-height: 56px; padding: 0 1em; font: inherit; font-size: 1.1rem;
+  color: var(--inchiostro); background: var(--crema);
+  border: 3px solid transparent; border-radius: 16px;
+}
+
+#neve, #coriandoli { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#neve { z-index: 0; }
+#coriandoli { z-index: 50; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  #neve { display: none; }
+}

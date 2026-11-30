@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0a2e1d">
+  <title>Secret Santa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tema.css">
+  <link rel="stylesheet" href="css/partecipante.css">
+  <link rel="preload" as="image" href="assets/collega-a-legge.webp">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <canvas id="neve" aria-hidden="true"></canvas>
+  <canvas id="coriandoli" aria-hidden="true"></canvas>
+
+  <main id="app">
+    <header class="testata">
+      <div class="stella" aria-hidden="true">★</div>
+      <h1>Secret Santa</h1>
+      <p class="sottotitolo">Scopri a chi farai il regalo</p>
+    </header>
+
+    <!-- 1. Codice -->
+    <section id="s-codice" class="schermata attiva" aria-labelledby="t-codice">
+      <form id="form-codice" class="pannello" novalidate>
+        <h2 id="t-codice">Il tuo codice</h2>
+        <p>Scrivi il codice personale che ti ha mandato l'organizzatore su WhatsApp.</p>
+        <label class="sr-only" for="codice">Codice personale</label>
+        <input id="codice" class="campo campo-codice" type="text" inputmode="text" autocomplete="off"
+               autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24"
+               placeholder="XXXXX-XXXXX" aria-describedby="errore-codice">
+        <p id="errore-codice" class="errore" role="alert" aria-live="polite"></p>
+        <button class="bottone" type="submit">Continua</button>
+        <p class="nota">Maiuscole, spazi e trattini non contano.</p>
+      </form>
+    </section>
+
+    <!-- 2. Avviso prima di consumare il codice -->
+    <section id="s-avviso" class="schermata" aria-labelledby="t-avviso">
+      <div class="pannello">
+        <h2 id="t-avviso">Prima di scoprire</h2>
+        <ul class="avvisi">
+          <li><span aria-hidden="true">☝️</span> Il codice funziona <strong>una volta sola</strong>: appena tocchi «Scopri» viene usato.</li>
+          <li><span aria-hidden="true">👀</span> Tieni lo schermo davanti a te e <strong>non chiudere la pagina</strong> finché non hai letto il nome.</li>
+          <li><span aria-hidden="true">🤫</span> Controlla che nessuno ti sbirci da dietro la spalla!</li>
+        </ul>
+        <button id="btn-scopri" class="bottone oro" type="button">Scopri 🎁</button>
+        <button id="btn-indietro" class="bottone secondario" type="button">Indietro</button>
+      </div>
+    </section>
+
+    <!-- 3. Caricamento -->
+    <section id="s-caricamento" class="schermata" aria-live="polite" aria-label="Caricamento">
+      <div class="caricamento">
+        <div class="orbita" aria-hidden="true">
+          <span class="stella-grande">★</span>
+          <span class="pallina p1"></span><span class="pallina p2"></span><span class="pallina p3"></span>
+        </div>
+        <p id="testo-caricamento" class="testo-caricamento">Accendo le lucine…</p>
+        <div class="lucine" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <!-- 4. Pacco e rivelazione -->
+    <section id="s-rivelazione" class="schermata" aria-labelledby="t-rivelazione" data-fase="pacco" data-titolo="pacco" data-lista="no" data-nome="no">
+      <h2 id="t-rivelazione" class="titolo-rivelazione">
+        <span class="fase-pacco">Tocca il pacco!</span>
+        <span class="fase-apertura">Un attimo…</span>
+        <span class="fase-fine">Devi fare il regalo a…</span>
+      </h2>
+
+      <div id="scena" class="scena">
+        <div class="pacco-dietro" aria-hidden="true"></div>
+
+        <div class="collega" id="collega">
+          <div class="respiro">
+            <!-- Se le immagini mancano, al loro posto compare la lista disegnata in CSS -->
+            <div class="lista-css" aria-hidden="true"><i class="asta su"></i><i class="asta giu"></i></div>
+            <img class="frame fa attivo" id="frame-a" src="assets/collega-a-legge.webp" alt="" decoding="async">
+            <img class="frame fb" id="frame-b" src="assets/collega-b-alza-gli-occhi.webp" alt="" decoding="async">
+            <img class="frame fc" id="frame-c" src="assets/collega-c-gira-la-lista.webp" alt="" decoding="async">
+            <img class="frame fd" id="frame-d" src="assets/collega-d-lista-vuota.webp" alt="" decoding="async">
+            <div class="foglio-nome" aria-hidden="true"><div class="nome-testo" id="nome-testo"></div></div>
+          </div>
+        </div>
+
+        <button id="pacco" class="pacco-davanti" type="button" aria-label="Apri il pacco regalo">
+          <span class="coperchio"><i class="fiocco f1"></i><i class="fiocco f2"></i><i class="nodo"></i></span>
+          <span class="corpo"></span>
+        </button>
+      </div>
+      <p id="nome-sr" class="sr-only" aria-live="polite"></p>
+
+      <div id="info-evento" class="pannello info nascosto">
+        <h3 id="info-titolo">Secret Santa</h3>
+        <dl>
+          <div id="riga-budget"><dt>🎁 Budget</dt><dd id="info-budget"></dd></div>
+          <div id="riga-data"><dt>📅 Quando</dt><dd id="info-data"></dd></div>
+          <div id="riga-luogo"><dt>📍 Dove</dt><dd id="info-luogo"></dd></div>
+        </dl>
+        <p id="info-mancante" class="nota nascosto">Non riesco a caricare budget, data e luogo: chiedili all'organizzatore.</p>
+        <p class="nota">Il nome non viene salvato sul telefono. Se chiudi la pagina e lo dimentichi, chiedi all'organizzatore un nuovo codice. 🤫</p>
+      </div>
+    </section>
+
+    <!-- Errori -->
+    <section id="s-errore" class="schermata" role="alert" aria-labelledby="t-errore">
+      <div class="pannello">
+        <h2 id="t-errore">Ops!</h2>
+        <p id="msg-errore"></p>
+        <button id="btn-riprova" class="bottone oro nascosto" type="button">Riprova</button>
+        <button id="btn-torna" class="bottone secondario" type="button">Torna al codice</button>
+      </div>
+    </section>
+
+    <noscript><div class="pannello"><p>Serve JavaScript per far funzionare il Secret Santa.</p></div></noscript>
+  </main>
+
+  <script type="module" src="js/partecipante.js"></script>
+</body>
+</html>

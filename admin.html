@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0a2e1d">
+  <title>Secret Santa · Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tema.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E">
+</head>
+<body class="admin">
+  <main id="app">
+
+    <!-- Accesso -->
+    <section id="vista-accesso" class="accesso nascosto">
+      <h1>Secret Santa</h1>
+      <p>Pannello dell'organizzatore</p>
+      <button id="btn-accedi" class="bottone oro" type="button">Accedi con Google</button>
+      <p id="msg-accesso" class="errore" role="alert"></p>
+    </section>
+
+    <!-- Account non autorizzato -->
+    <section id="vista-negato" class="carta nascosto">
+      <h2>Account non autorizzato</h2>
+      <p>Hai effettuato l'accesso come <strong id="email-negata"></strong>, ma questo account non può usare il pannello.</p>
+      <p class="tenue">Solo l'email indicata nelle regole Firestore ha accesso. Esci e prova con l'account giusto.</p>
+      <button id="btn-esci-negato" class="bottone chiaro" type="button">Esci</button>
+    </section>
+
+    <!-- Pannello -->
+    <section id="vista-app" class="nascosto">
+      <header class="barra">
+        <h1>Secret Santa 🎅</h1>
+        <div class="utente"><span id="utente"></span><br><button id="btn-esci" class="bottone chiaro piccolo" type="button">Esci</button></div>
+      </header>
+
+      <div class="carta">
+        <label for="sel-edizione" style="margin-top:0">Edizione</label>
+        <select id="sel-edizione" class="campo"></select>
+        <div class="riga-azioni"><button id="btn-nuova-ed" class="bottone verde piccolo" type="button">＋ Nuova edizione</button></div>
+      </div>
+
+      <div id="contenuto" class="nascosto">
+        <div id="sez-edizione" class="carta"></div>
+        <div id="sez-stato"></div>
+
+        <div class="carta" id="sez-persone">
+          <h2>Partecipanti (<span id="n-persone">0</span>)</h2>
+          <div id="lista-persone"></div>
+
+          <form id="form-persona" novalidate>
+            <h3 style="margin-top:14px">Aggiungi un partecipante</h3>
+            <div class="griglia2">
+              <div><label for="p-nome">Nome</label><input id="p-nome" class="campo" autocomplete="off" maxlength="40" placeholder="Es. Maria Rossi"></div>
+              <div><label for="p-tel">Telefono</label><input id="p-tel" class="campo" type="tel" autocomplete="off" inputmode="tel" placeholder="Es. 333 123 4567"></div>
+            </div>
+            <p id="p-anteprima" class="tenue" aria-live="polite"></p>
+            <button class="bottone verde" type="submit">Aggiungi</button>
+          </form>
+        </div>
+
+        <div class="carta" id="sez-estrazione">
+          <h2>Estrazione</h2>
+          <label class="interruttore"><input id="vieta-reciproci" type="checkbox" checked> Vieta scambi reciproci <span class="tenue" style="font-weight:400">(se A regala a B, B non regala ad A)</span></label>
+          <p class="tenue" style="margin-top:10px">L'estrazione avviene qui, nel tuo browser. Gli abbinamenti non vengono mai mostrati, nemmeno a te.</p>
+          <div class="riga-azioni">
+            <button id="btn-estrai" class="bottone oro" type="button">Estrai</button>
+            <button id="btn-gruppo" class="bottone verde" type="button">Messaggio per il gruppo</button>
+          </div>
+          <p id="nota-estrazione" class="tenue" style="margin-top:10px"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg"></dialog>
+  <div id="toast" class="nascosto" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

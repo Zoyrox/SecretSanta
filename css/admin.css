@@ -1,0 +1,64 @@
+/* Pannello admin: stesso tema, più sobrio e leggibile. */
+
+body.admin { font-size: 17px; background: linear-gradient(180deg, var(--verde-scuro), var(--verde-notte)); background-attachment: fixed; }
+.admin #app { width: min(100%, 760px); margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 14px 60px; }
+
+.admin header.barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.admin header.barra h1 { font-size: 1.9rem; color: var(--oro); margin: 0; }
+.admin header.barra .utente { font-size: .8rem; color: var(--testo-tenue); text-align: right; }
+
+.carta { background: var(--crema); color: var(--inchiostro); border-radius: 16px; padding: 16px; margin: 0 0 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+.carta h2 { font-size: 1.35rem; color: var(--verde); margin: 0 0 10px; }
+.carta h3 { font-size: 1.1rem; margin: 0 0 6px; color: var(--rosso-scuro); }
+.carta p { margin: 0 0 .6em; }
+.carta .tenue { color: #6b5a47; font-size: .9rem; }
+
+.admin .bottone { min-height: 48px; font-size: 1rem; width: auto; padding: 0 1.1em; box-shadow: 0 3px 0 #6d0711; }
+.admin .bottone:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #6d0711; }
+.admin .bottone.oro { box-shadow: 0 3px 0 #8a6409; }
+.admin .bottone.verde { background: linear-gradient(180deg, #1f8a4c, var(--verde)); box-shadow: 0 3px 0 #0a2e1d; }
+.admin .bottone.chiaro { color: var(--inchiostro); background: #fff; box-shadow: inset 0 0 0 2px #cdbb99; }
+.admin .bottone.piccolo { min-height: 40px; font-size: .92rem; padding: 0 .9em; }
+.admin .bottone.pieno { width: 100%; }
+.admin .campo { min-height: 48px; font-size: 1rem; background: #fff; border: 2px solid #cdbb99; }
+.admin .campo:focus { border-color: var(--verde); }
+.admin label { display: block; font-weight: 700; margin: 10px 0 4px; font-size: .92rem; }
+
+.riga-azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.griglia2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 520px) { .griglia2 { grid-template-columns: 1fr; } }
+
+.stato { border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-weight: 600; }
+.stato.ok { background: #dcf3e3; color: #0f5a2c; }
+.stato.attenzione { background: #fff0c2; color: #6b4a00; border: 2px solid var(--oro-scuro); }
+.stato.errore { background: #fde0e0; color: #8b0f1a; border: 2px solid #e57373; }
+.stato.neutro { background: #ece3d0; color: #5a4a35; }
+
+.persona { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid #e3d5b6; }
+.persona:first-child { border-top: 0; }
+.persona .nome { font-weight: 800; font-size: 1.1rem; }
+.persona .tel { color: #6b5a47; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: .85rem; font-weight: 700; }
+.chip.nuovo { background: #ece3d0; color: #5a4a35; }
+.chip.aperto { background: #dcf3e3; color: #0f5a2c; }
+.chip.inattesa { background: #fff0c2; color: #6b4a00; }
+.chip.nessuno { background: #fde0e0; color: #8b0f1a; }
+
+.interruttore { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 2px solid #cdbb99; cursor: pointer; font-weight: 700; }
+.interruttore input { width: 26px; height: 26px; accent-color: var(--verde); flex: none; }
+
+select.campo { padding-right: .5em; }
+
+dialog { border: 0; border-radius: 18px; padding: 20px; width: min(92vw, 460px); color: var(--inchiostro); background: var(--crema); box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+dialog::backdrop { background: rgba(3, 20, 12, .7); }
+dialog h2 { color: var(--rosso-scuro); font-size: 1.4rem; }
+dialog .azioni { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+
+#toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 100; max-width: min(92vw, 520px);
+  background: #111; color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+#toast.errore { background: #8b0f1a; }
+
+.accesso { text-align: center; padding: 30px 10px; }
+.accesso h1 { font-size: 2.6rem; color: var(--oro); }
+.accesso p { color: var(--testo-tenue); }
+.pill-sola-lettura { font-size: .8rem; background: #6b5a47; color: #fff; padding: 2px 10px; border-radius: 99px; margin-left: 8px; vertical-align: middle; }

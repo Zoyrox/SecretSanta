@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.firebase/
+.DS_Store
+tests/e2e/.cache/
+tests/e2e/shots/

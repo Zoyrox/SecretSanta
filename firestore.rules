@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// Regole Firestore del Secret Santa.
+//
+// PRIMA DI PUBBLICARLE: sostituisci il segnaposto dell'email dell'organizzatore
+// (cerca ADMIN_EMAIL_QUI) direttamente nella console Firebase, nell'editor delle
+// regole. Non scrivere la tua email in questo file se il repository è pubblico.
+//
+// La sicurezza dipende solo da queste regole, non dall'interfaccia.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Solo l'organizzatore: account Google con email verificata uguale a quella indicata.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'ADMIN_EMAIL_QUI';
+    }
+
+    // Edizioni, partecipanti, telefoni, codici da inviare e abbinamenti (offuscati):
+    // tutto leggibile e scrivibile solo dall'organizzatore.
+    match /editions/{editionId} {
+      allow read, write: if isAdmin();
+
+      match /{document=**} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    // Dati pubblici dell'evento (budget, data, luogo): leggibili conoscendo l'ID
+    // casuale, non elencabili. Scrive solo l'organizzatore.
+    match /events/{eventId} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
+    // Un documento per ogni codice. L'ID è lo SHA-256 del codice.
+    match /codes/{codeId} {
+      // L'organizzatore gestisce i codici (crea, elenca, annulla).
+      allow read, write: if isAdmin();
+
+      // Il partecipante può solo consumarlo: used da false a true, con usedAt = ora del server.
+      allow update: if resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.usedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt']);
+
+      // Lo può leggere (singolo documento) solo dopo averlo consumato ed entro 2 minuti.
+      allow get: if resource.data.used == true
+        && resource.data.usedAt is timestamp
+        && request.time < resource.data.usedAt + duration.value(2, 'm');
+
+      // Nessun altro può elencare, creare o cancellare: negato per default.
+    }
+  }
+}

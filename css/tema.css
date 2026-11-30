@@ -1,0 +1,83 @@
+/* Tema condiviso: carta da regalo stampata, inchiostro, ritagli di carta.
+   Colori piatti, bordi scuri, ombre dure. Niente sfumature "tecnologiche". */
+
+:root {
+  --pino: #163d30;
+  --pino-chiaro: #1f5241;
+  --pino-scuro: #0f2b22;
+  --carta: #f6ecd7;
+  --carta-2: #ecdcbb;
+  --pomodoro: #d6342a;
+  --pomodoro-scuro: #a82219;
+  --senape: #f0a82e;
+  --senape-scuro: #c98312;
+  --inchiostro: #1a1a17;
+  --testo-carta: #2a241b;
+
+  --font-titoli: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-testo: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* angoli leggermente irregolari, come ritagliati a mano */
+  --ritaglio: 14px 18px 13px 17px / 17px 13px 18px 14px;
+  --ritaglio-grande: 20px 26px 18px 24px / 24px 18px 26px 20px;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font-testo);
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--carta);
+  background-color: var(--pino);
+  /* carta da regalo: stelline e pallini */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132'%3E%3Cg fill='%231f5241'%3E%3Cpath d='M22 12l3.2 8.6 8.6 3.2-8.6 3.2L22 36l-3.2-9-8.6-3.2 8.6-3.2z'/%3E%3Ccircle cx='86' cy='30' r='3.6'/%3E%3Cpath d='M100 90l2.6 7 7 2.6-7 2.6-2.6 7-2.6-7-7-2.6 7-2.6z'/%3E%3Ccircle cx='44' cy='96' r='3'/%3E%3Ccircle cx='114' cy='10' r='2'/%3E%3Ccircle cx='10' cy='68' r='2.6'/%3E%3Ccircle cx='66' cy='60' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+h1, h2, h3 { font-family: var(--font-titoli); line-height: 1.08; margin: 0 0 .4em; font-weight: 800; }
+p { margin: 0 0 .8em; }
+.nascosto { display: none !important; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Bottoni: ritagli di cartoncino ---------- */
+.bottone {
+  appearance: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  min-height: 58px; padding: 0 1.4em; width: 100%;
+  font: inherit; font-weight: 800; font-size: 1.12rem; letter-spacing: .01em;
+  color: #fff6e4; background: var(--pomodoro);
+  border: 3px solid var(--inchiostro); border-radius: var(--ritaglio);
+  box-shadow: 4px 5px 0 var(--inchiostro);
+  transition: transform .09s ease, box-shadow .09s ease, background-color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.bottone:hover:not(:disabled) { transform: translate(-1px, -2px); box-shadow: 5px 7px 0 var(--inchiostro); }
+.bottone:active:not(:disabled) { transform: translate(4px, 5px); box-shadow: 0 0 0 var(--inchiostro); }
+.bottone:disabled { background: #b9ad94; color: #5e5645; cursor: not-allowed; box-shadow: 2px 3px 0 rgba(26, 26, 23, .5); }
+.bottone.oro { color: var(--inchiostro); background: var(--senape); }
+.bottone.secondario { color: var(--testo-carta); background: var(--carta); }
+.bottone:focus-visible, .campo:focus-visible { outline: 4px solid var(--senape); outline-offset: 3px; }
+
+.campo {
+  width: 100%; min-height: 58px; padding: 0 1em; font: inherit; font-size: 1.1rem; font-weight: 600;
+  color: var(--inchiostro); background: #fffaf0;
+  border: 3px solid var(--inchiostro); border-radius: var(--ritaglio);
+  box-shadow: inset 0 3px 0 rgba(26, 26, 23, .09);
+}
+.campo::placeholder { color: #a39a85; font-weight: 500; }
+
+#neve, #coriandoli { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#neve { z-index: 1; }
+#coriandoli { z-index: 50; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  #neve { display: none; }
+}

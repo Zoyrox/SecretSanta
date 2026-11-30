@@ -1,0 +1,335 @@
+/* Pagina del partecipante: carta da regalo, ritagli, inchiostro. Tutto animato. */
+
+/* ====== VALORI REGOLABILI ======================================================
+   Fotogrammi della collega: A legge, B alza gli occhi, C lista a metà, D lista vuota.
+   x/y = spostamento in % del lato dell'immagine, s = scala. Servono per allineare i
+   fotogrammi se, cambiando le immagini, si notasse un piccolo salto.            */
+:root {
+  --fa-x: 0%; --fa-y: 0%; --fa-s: 1;
+  --fb-x: 0%; --fb-y: 0%; --fb-s: 1;
+  --fc-x: 0%; --fc-y: 0%; --fc-s: 1;
+  --fd-x: 0%; --fd-y: 0%; --fd-s: 1;
+
+  /* Posizione del nome sul foglio vuoto (fotogramma D), in % del lato della scena.
+     Se cambi scala o spostamento del fotogramma D, ritocca anche questi. */
+  --nome-sinistra: 24.5%;
+  --nome-alto: 57.5%;
+  --nome-larghezza: 51%;
+  --nome-altezza: 28%;
+  /* Dimensione massima del nome, in % della larghezza della scena (si riduce da sola se non entra). */
+  --nome-dimensione-max: 13;
+  /* Area del foglio (per il riflesso di luce), in % del lato della scena. */
+  --foglio-sinistra: 21%;
+  --foglio-alto: 52.5%;
+  --foglio-larghezza: 58%;
+  --foglio-altezza: 37%;
+  --nome-colore: #3b2412;
+  --nome-font: "Caveat", "Segoe Script", "Bradley Hand", "Brush Script MT", cursive;
+}
+/* ============================================================================== */
+
+#app {
+  position: relative; z-index: 2;
+  width: min(100%, 520px); margin: 0 auto;
+  padding: max(78px, calc(env(safe-area-inset-top) + 66px)) 18px max(32px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Lucine appese ---------- */
+.lucine-filo {
+  position: absolute; top: 0; left: 0; width: 100%; height: 72px; z-index: 3; pointer-events: none;
+  transform-origin: 50% 0; animation: dondola 7s ease-in-out infinite alternate;
+}
+.lucine-filo .filo { fill: none; stroke: var(--inchiostro); stroke-width: 2.6; stroke-linecap: round; }
+.lampadina { --c: var(--pomodoro); animation: acceso 2.6s ease-in-out infinite; }
+.lampadina .presa { fill: #6f675a; stroke: var(--inchiostro); stroke-width: 1.8; }
+.lampadina .vetro { fill: var(--c); stroke: var(--inchiostro); stroke-width: 2; stroke-linejoin: round; }
+.lampadina .riflesso { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 1.6; stroke-linecap: round; }
+.lampadina.l2 { --c: var(--senape); animation-delay: -.5s; }
+.lampadina.l3 { --c: #5fbf8a; animation-delay: -1s; }
+.lampadina.l4 { --c: var(--pomodoro); animation-delay: -1.5s; }
+.lampadina.l5 { --c: var(--senape); animation-delay: -2s; }
+.lampadina.l6 { --c: #5fbf8a; animation-delay: -.25s; }
+@keyframes acceso { 0%, 100% { opacity: .55; filter: none; } 45%, 60% { opacity: 1; filter: drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 10px var(--c)); } }
+@keyframes dondola { from { transform: rotate(-.35deg); } to { transform: rotate(.35deg) translateY(2px); } }
+
+/* ---------- Titolo che cade lettera per lettera ---------- */
+.testata { text-align: center; margin: 0 0 26px; position: relative; }
+.stella-titolo {
+  width: 40px; height: 40px; fill: var(--senape); stroke: var(--inchiostro); stroke-width: 2.6; stroke-linejoin: round;
+  animation: stella-gira 9s linear infinite; filter: drop-shadow(2px 3px 0 var(--inchiostro));
+}
+@keyframes stella-gira { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(1.15); } 100% { transform: rotate(360deg) scale(1); } }
+.testata h1 { margin: 6px 0 4px; font-size: clamp(2.5rem, 13vw, 4.1rem); font-weight: 900; letter-spacing: -.01em; }
+.parola-titolo { display: inline-block; white-space: nowrap; margin: 0 .12em; }
+.parola-titolo > span {
+  display: inline-block; color: var(--carta);
+  text-shadow: 3px 3px 0 var(--pomodoro), 6px 6px 0 var(--inchiostro);
+  animation: lettera-cade .8s cubic-bezier(.3, 1.7, .5, 1) both, lettera-balla 5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 70ms), calc(1.2s + var(--i) * 140ms);
+}
+.parola-titolo.santa > span { color: var(--senape); font-style: italic; text-shadow: 3px 3px 0 var(--pomodoro-scuro), 6px 6px 0 var(--inchiostro); }
+@keyframes lettera-cade { from { opacity: 0; transform: translateY(-120px) rotate(-18deg) scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes lettera-balla { 0%, 82%, 100% { transform: none; } 88% { transform: translateY(-7px) rotate(-3deg); } 94% { transform: translateY(1px) rotate(1.5deg); } }
+.sottotitolo { margin: 8px 0 0; font-weight: 600; font-size: 1.05rem; color: var(--carta); animation: scivola .6s 1.2s both; }
+@keyframes scivola { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Schermate e riquadri di carta ---------- */
+.schermata { display: none; }
+.schermata.attiva { display: block; }
+
+.pannello {
+  --inclina: -.7deg;
+  position: relative;
+  background-color: var(--carta);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--testo-carta);
+  border: 3px solid var(--inchiostro); border-radius: var(--ritaglio-grande);
+  padding: 30px 22px 24px;
+  box-shadow: 6px 8px 0 var(--inchiostro);
+  transform: rotate(var(--inclina));
+}
+.pannello::before { /* nastro adesivo */
+  content: ""; position: absolute; top: -15px; left: 50%; width: 96px; height: 28px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(240, 168, 46, .82);
+  border-left: 2px dashed rgba(26, 26, 23, .35); border-right: 2px dashed rgba(26, 26, 23, .35);
+  box-shadow: 0 1px 0 rgba(26, 26, 23, .25);
+}
+.schermata.attiva > .pannello,
+.schermata.attiva > form.pannello,
+.schermata.attiva > .info { animation: carta-entra .7s cubic-bezier(.2, 1.35, .4, 1) both; }
+@keyframes carta-entra { from { opacity: 0; transform: translateY(70px) rotate(5deg) scale(.94); } to { opacity: 1; transform: rotate(var(--inclina)); } }
+#s-avviso .pannello { --inclina: .8deg; }
+#s-errore .pannello { --inclina: -1.2deg; }
+
+.pannello h2 { color: var(--pomodoro); font-size: 2rem; font-style: italic; }
+.pannello .bottone + .bottone { margin-top: 14px; }
+.nota { font-size: .92rem; color: #6b604c; margin: 14px 0 0; text-align: center; }
+.errore { min-height: 1.5em; margin: 10px 2px; color: var(--pomodoro-scuro); font-weight: 800; }
+#form-codice .bottone { margin-top: 16px; }
+.errore:empty { margin: 0; min-height: 0; }
+
+.campo-codice {
+  text-align: center; text-transform: uppercase; letter-spacing: .16em;
+  font-size: 1.6rem; font-weight: 800; font-variant-ligatures: none; margin-top: 6px;
+  caret-color: var(--pomodoro); background: #fffaf0;
+  border-style: solid;
+}
+.campo-codice:focus { box-shadow: 4px 5px 0 var(--senape), inset 0 3px 0 rgba(26, 26, 23, .09); outline: none; }
+.campo-codice.sbagliato { border-color: var(--pomodoro); animation: scuoti-campo .45s; }
+@keyframes scuoti-campo { 20%, 60% { transform: translateX(-7px) rotate(-.6deg); } 40%, 80% { transform: translateX(7px) rotate(.6deg); } }
+
+/* ---------- Avviso: tre punti numerati a mano ---------- */
+.avvisi { list-style: none; margin: 4px 0 22px; padding: 0; counter-reset: voce; }
+.avvisi li {
+  counter-increment: voce; display: flex; gap: 14px; align-items: flex-start; margin: 0 0 16px; font-weight: 600;
+  animation: voce-entra .55s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.avvisi li:nth-child(1) { animation-delay: .35s; } .avvisi li:nth-child(2) { animation-delay: .55s; } .avvisi li:nth-child(3) { animation-delay: .75s; }
+.avvisi li::before {
+  content: counter(voce); flex: none; display: grid; place-items: center; width: 38px; height: 38px; margin-top: -2px;
+  font: 900 1.2rem var(--font-titoli); color: var(--inchiostro); background: var(--senape);
+  border: 3px solid var(--inchiostro); border-radius: 50%; box-shadow: 2px 3px 0 var(--inchiostro); transform: rotate(-8deg);
+}
+.avvisi li:nth-child(2)::before { background: #f7c9bd; transform: rotate(5deg); }
+.avvisi li:nth-child(3)::before { background: #a9dcc0; transform: rotate(-4deg); }
+@keyframes voce-entra { from { opacity: 0; transform: translateX(-34px); } to { opacity: 1; transform: none; } }
+#btn-scopri { animation: batte 1.6s ease-in-out infinite; }
+#btn-scopri:hover, #btn-scopri:active { animation: none; }
+@keyframes batte { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035) rotate(-.5deg); } }
+
+/* ---------- Caricamento: l'albero si costruisce a pezzi ---------- */
+.caricamento { text-align: center; padding: 18px 0 6px; }
+.albero { width: min(58vw, 240px); height: auto; overflow: visible; filter: drop-shadow(5px 6px 0 rgba(26, 26, 23, .6)); animation: dissolvi 4.4s linear infinite; }
+.albero .tronco { fill: #9a6a35; stroke: var(--inchiostro); stroke-width: 3.5; transform-box: fill-box; transform-origin: 50% 0; animation: t-tronco 4.4s linear infinite; }
+.albero .piano { fill: #3e9a68; stroke: var(--inchiostro); stroke-width: 3.5; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 100%; }
+.albero .p1 { animation: t-p1 4.4s linear infinite; }
+.albero .p2 { fill: #34895b; animation: t-p2 4.4s linear infinite; }
+.albero .p3 { fill: #2b7a50; animation: t-p3 4.4s linear infinite; }
+.albero .stellina { fill: var(--senape); stroke: var(--inchiostro); stroke-width: 3; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 55%; animation: t-stella 4.4s linear infinite; }
+.albero .palla { stroke: var(--inchiostro); stroke-width: 2.6; animation: t-palla 4.4s linear infinite, lampeggia .9s ease-in-out infinite alternate; }
+.albero .b1, .albero .b4 { fill: var(--pomodoro); } .albero .b2, .albero .b6 { fill: var(--senape); } .albero .b3, .albero .b5 { fill: var(--carta); }
+.albero .b2, .albero .b5 { animation-delay: 0s, -.3s; } .albero .b3, .albero .b6 { animation-delay: 0s, -.6s; }
+@keyframes dissolvi { 0%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes t-tronco { 0% { transform: scaleY(0); } 6%, 100% { transform: scaleY(1); } }
+@keyframes t-p1 { 0%, 4% { transform: scale(0); } 12% { transform: scale(1.1); } 16%, 100% { transform: scale(1); } }
+@keyframes t-p2 { 0%, 16% { transform: scale(0); } 24% { transform: scale(1.12); } 28%, 100% { transform: scale(1); } }
+@keyframes t-p3 { 0%, 28% { transform: scale(0); } 36% { transform: scale(1.14); } 40%, 100% { transform: scale(1); } }
+@keyframes t-stella { 0%, 42% { transform: scale(0) rotate(-120deg); } 52% { transform: scale(1.35) rotate(15deg); } 58%, 100% { transform: scale(1) rotate(0); } }
+@keyframes t-palla { 0%, 56% { opacity: 0; } 60%, 100% { opacity: 1; } }
+@keyframes lampeggia { from { filter: brightness(.85); } to { filter: brightness(1.35) drop-shadow(0 0 4px rgba(255, 220, 140, .9)); } }
+.testo-caricamento { font-family: var(--font-titoli); font-style: italic; font-weight: 800; font-size: 1.7rem; color: var(--carta); min-height: 1.6em; margin: 14px 0 0; text-shadow: 2px 3px 0 var(--inchiostro); }
+
+/* ---------- Scena della rivelazione ---------- */
+.titolo-rivelazione {
+  text-align: center; font-style: italic; font-weight: 900; font-size: clamp(1.45rem, 7.6vw, 2.1rem); white-space: nowrap; color: var(--carta);
+  min-height: 1.25em; margin: 0 0 4px; text-shadow: 3px 3px 0 var(--pomodoro), 5px 5px 0 var(--inchiostro);
+}
+.titolo-rivelazione > span { display: none; }
+#s-rivelazione[data-titolo="pacco"] .fase-pacco,
+#s-rivelazione[data-titolo="apertura"] .fase-apertura,
+#s-rivelazione[data-titolo="fine"] .fase-fine { display: inline-block; animation: titolo-entra .55s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes titolo-entra { from { opacity: 0; transform: translateY(-26px) rotate(-4deg) scale(.8); } to { opacity: 1; transform: none; } }
+
+.scena { position: relative; width: min(100%, 460px); aspect-ratio: 1 / 1; margin: 6px auto 18px; container-type: inline-size; }
+
+/* disco color senape e raggi che girano dietro di lei */
+.scena::before {
+  content: ""; position: absolute; inset: -14%; z-index: 0; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(240, 168, 46, 0) 0 9deg, rgba(240, 168, 46, .3) 9deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 22%, transparent 70%); mask: radial-gradient(circle, #000 22%, transparent 70%);
+  transition: opacity .9s ease; animation: raggi 50s linear infinite;
+}
+.scena::after {
+  content: ""; position: absolute; left: 7%; right: 7%; top: 9%; bottom: 0; z-index: 0; pointer-events: none;
+  border: 3px solid var(--inchiostro); border-bottom: 0; border-radius: 50% 50% 0 0 / 56% 56% 0 0;
+  background: var(--senape); box-shadow: 6px 0 0 var(--inchiostro); transform: scale(.2) translateY(60%); opacity: 0;
+  transform-origin: 50% 100%; transition: transform .8s cubic-bezier(.2, 1.4, .4, 1), opacity .3s;
+}
+#s-rivelazione[data-lista="si"] .scena::before { opacity: 1; }
+#s-rivelazione[data-lista="si"] .scena::after { transform: none; opacity: 1; }
+@keyframes raggi { to { transform: rotate(360deg); } }
+
+/* scintille che fanno brillare il pacco chiuso */
+.scintille i {
+  position: absolute; width: 7cqw; height: 7cqw; z-index: 4; background: var(--senape);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0;
+  animation: brilla 2.4s ease-in-out infinite;
+}
+.scintille i:nth-child(1) { left: 12%; top: 44%; } .scintille i:nth-child(2) { right: 10%; top: 54%; width: 5cqw; height: 5cqw; animation-delay: .8s; }
+.scintille i:nth-child(3) { left: 46%; top: 36%; width: 5.5cqw; height: 5.5cqw; animation-delay: 1.5s; } .scintille i:nth-child(4) { right: 24%; top: 40%; animation-delay: .4s; background: var(--carta); }
+#s-rivelazione:not([data-fase="pacco"]) .scintille { display: none; }
+@keyframes brilla { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+
+/* -- Effetti di apertura: luce che filtra, lampo, onda d'urto, riflesso sul foglio -- */
+.bagliore {
+  position: absolute; left: 20%; width: 60%; bottom: 33%; height: 24%; z-index: 4; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 75%, #fff3bf 0%, rgba(255, 214, 110, .75) 38%, rgba(240, 168, 46, 0) 70%); mix-blend-mode: screen;
+}
+.onda {
+  position: absolute; left: 50%; top: 66%; width: 26%; aspect-ratio: 1; margin: -13% 0 0 -13%; z-index: 5; border-radius: 50%; opacity: 0; pointer-events: none;
+  border: 7px solid var(--senape); outline: 3px solid var(--inchiostro);
+}
+.lampo {
+  position: absolute; inset: -45%; z-index: 6; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 64%, rgba(255, 250, 232, .95), rgba(255, 250, 232, 0) 55%);
+}
+.riflesso { position: absolute; left: var(--foglio-sinistra); top: var(--foglio-alto); width: var(--foglio-larghezza); height: var(--foglio-altezza); overflow: hidden; pointer-events: none; }
+.riflesso i { position: absolute; top: -25%; bottom: -25%; left: -45%; width: 26%; transform: translateX(0) skewX(-20deg); background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .8), rgba(255, 255, 255, 0)); }
+
+/* -- Pacco: cartoncino piatto con nastro -- */
+.pacco-dietro, .pacco-davanti { position: absolute; left: 15%; width: 70%; }
+.pacco-dietro {
+  z-index: 1; bottom: 36%; height: 12%; border-radius: 50%; background: #5a0f0b; border: 3px solid var(--inchiostro); visibility: hidden;
+}
+.pacco-davanti {
+  z-index: 3; bottom: 2%; height: 40%; padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transform-origin: 50% 100%;
+  filter: drop-shadow(6px 7px 0 rgba(26, 26, 23, .7));
+}
+.pacco-davanti:focus-visible { outline: 4px solid var(--senape); outline-offset: 8px; border-radius: 12px; }
+.corpo {
+  position: absolute; inset: 0; border: 3px solid var(--inchiostro); border-radius: 4px 4px 10px 10px;
+  background-color: var(--pomodoro);
+  background-image: repeating-linear-gradient(135deg, transparent 0 13px, rgba(255, 246, 228, .12) 13px 26px);
+}
+.corpo::before { /* nastro verticale */
+  content: ""; position: absolute; top: 0; bottom: 0; left: 42%; width: 16%;
+  background: var(--senape); border-left: 3px solid var(--inchiostro); border-right: 3px solid var(--inchiostro);
+}
+.corpo::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 12%; height: 2px; border-top: 3px dotted rgba(255, 246, 228, .55); }
+.coperchio {
+  position: absolute; left: -5%; right: -5%; top: -16%; height: 28%;
+  background: var(--pomodoro-scuro); border: 3px solid var(--inchiostro); border-radius: 6px;
+}
+.coperchio::before { content: ""; position: absolute; top: 0; bottom: 0; left: 43%; width: 14%; background: var(--senape); border-left: 3px solid var(--inchiostro); border-right: 3px solid var(--inchiostro); }
+.fiocco {
+  position: absolute; bottom: 86%; width: 15cqw; height: 10cqw; left: 50%;
+  border: 3.4cqw solid var(--senape); border-radius: 50%; outline: 3px solid var(--inchiostro); outline-offset: 0;
+}
+.fiocco.f1 { transform-origin: 100% 100%; transform: translateX(-100%) rotate(-26deg); }
+.fiocco.f2 { transform-origin: 0 100%; transform: rotate(26deg); }
+.nodo {
+  position: absolute; left: 50%; bottom: 70%; width: 6.8cqw; height: 6.8cqw; transform: translateX(-50%);
+  border-radius: 50%; background: var(--senape); border: 3px solid var(--inchiostro);
+}
+
+#s-rivelazione[data-fase="pacco"] .pacco-davanti { animation: fluttua 2.4s ease-in-out infinite; }
+@keyframes fluttua { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 25% { transform: translateY(-3%) rotate(1.4deg); } 50% { transform: translateY(0) rotate(-.6deg) scale(1.02, .98); } 75% { transform: translateY(-1.6%) rotate(1deg); } }
+#s-rivelazione:not([data-fase="pacco"]):not([data-fase="scuote"]) .pacco-dietro { visibility: visible; }
+
+/* -- La collega -- */
+.collega { position: absolute; inset: 0; z-index: 2; visibility: hidden; transform: translateY(78%); transform-origin: 50% 100%; will-change: transform; }
+#s-rivelazione[data-lista="si"] .collega { visibility: visible; } /* l'uscita a molla è in rivelazione.js */
+.respiro { position: absolute; inset: 0; transform-origin: 50% 100%; animation: respira 3.4s ease-in-out infinite alternate; }
+@keyframes respira { from { transform: scale(1) translateY(0); } to { transform: scale(1.014) translateY(-.5%); } }
+
+.frame {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  opacity: 0; pointer-events: none; user-select: none; -webkit-user-drag: none; transform-origin: 50% 100%;
+  transition: opacity 80ms linear; /* dissolvenza breve tra un fotogramma e l'altro: niente scatti */
+}
+.frame.attivo { opacity: 1; }
+.fa { transform: translate(var(--fa-x), var(--fa-y)) scale(var(--fa-s)); }
+.fb { transform: translate(var(--fb-x), var(--fb-y)) scale(var(--fb-s)); }
+.fc { transform: translate(var(--fc-x), var(--fc-y)) scale(var(--fc-s)); }
+.fd { transform: translate(var(--fd-x), var(--fd-y)) scale(var(--fd-s)); }
+
+/* -- Nome scritto sul foglio -- */
+.foglio-nome {
+  position: absolute; left: var(--nome-sinistra); top: var(--nome-alto);
+  width: var(--nome-larghezza); height: var(--nome-altezza);
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  opacity: 0; pointer-events: none;
+}
+#s-rivelazione[data-nome="si"] .foglio-nome { opacity: 1; }
+.nome-testo {
+  font-family: var(--nome-font); font-weight: 700; color: var(--nome-colore);
+  line-height: 1.02; max-width: 100%; max-height: 100%;
+  text-shadow: 0 .5px 0 rgba(59, 36, 18, .35); transform: rotate(-1.2deg);
+}
+.nome-testo .parola { display: inline-block; white-space: nowrap; }
+.nome-testo.spezza .parola { white-space: normal; overflow-wrap: anywhere; }
+.nome-testo .l { display: inline-block; clip-path: inset(-10% 100% -10% 0); }
+.nome-testo.scrivendo .l { animation: penna var(--passo, 90ms) linear both; animation-delay: calc(var(--i) * var(--passo, 90ms)); }
+.nome-testo.scritto .l { clip-path: none; }
+@keyframes penna {
+  0% { clip-path: inset(-10% 100% -10% 0); transform: translateY(9%) scale(.92) rotate(3deg); }
+  65% { clip-path: inset(-10% -10% -10% 0); transform: translateY(-4%) scale(1.07) rotate(-1deg); }
+  100% { clip-path: inset(-10% -10% -10% 0); transform: none; }
+}
+
+/* -- Lista disegnata in CSS (solo se mancano le immagini) -- */
+.lista-css {
+  display: none; position: absolute; left: 19%; top: 44%; width: 62%; height: 50%;
+  background: var(--carta); border: 3px solid var(--inchiostro); border-radius: 4px; box-shadow: 5px 6px 0 var(--inchiostro);
+}
+.lista-css .asta { position: absolute; left: -5%; right: -5%; height: 10%; border: 3px solid var(--inchiostro); border-radius: 99px; background: #9a6a35; }
+.lista-css .asta.su { top: -6%; } .lista-css .asta.giu { bottom: -6%; }
+.scena.senza-immagini .lista-css { display: block; }
+.scena.senza-immagini .frame { display: none; }
+.scena.senza-immagini { --nome-sinistra: 24%; --nome-alto: 52%; --nome-larghezza: 52%; --nome-altezza: 38%; }
+
+/* -- Movimento ridotto: si salta direttamente alla scena finale -- */
+#s-rivelazione[data-ridotto="si"] .pacco-davanti,
+#s-rivelazione[data-ridotto="si"] .pacco-dietro { display: none; }
+#s-rivelazione[data-ridotto="si"] .collega { visibility: visible; transform: none; animation: none; }
+#s-rivelazione[data-ridotto="si"] .respiro { animation: none; }
+
+/* -- Biglietto con budget, data e luogo -- */
+.info { --inclina: -.9deg; margin-top: 34px; padding-top: 26px; }
+.info h3 { color: var(--pomodoro); font-style: italic; font-size: 1.7rem; text-align: center; }
+.info dl { margin: 0 0 4px; }
+.info dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 11px 2px; border-bottom: 3px dotted rgba(26, 26, 23, .35); }
+.info dl > div:last-child { border-bottom: 0; }
+.info dt { font: 800 .95rem var(--font-testo); text-transform: uppercase; letter-spacing: .1em; color: var(--pomodoro-scuro); white-space: nowrap; }
+.info dd { margin: 0; text-align: right; font-weight: 800; font-size: 1.1rem; overflow-wrap: anywhere; }
+.info::after { /* timbro */
+  content: "SEGRETO"; position: absolute; right: 16px; top: -18px; padding: 2px 12px;
+  font: 900 .95rem var(--font-titoli); letter-spacing: .16em; color: var(--pomodoro); background: var(--carta);
+  border: 3px solid var(--pomodoro); border-radius: 6px; transform: rotate(7deg);
+  animation: timbra .5s cubic-bezier(.2, 1.9, .4, 1) .5s both;
+}
+@keyframes timbra { from { opacity: 0; transform: rotate(-12deg) scale(2.6); } to { opacity: 1; transform: rotate(7deg) scale(1); } }
+
+@media (min-width: 560px) { body { font-size: 19px; } }

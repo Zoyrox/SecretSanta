@@ -5,10 +5,10 @@
 // Questi valori NON sono segreti: la sicurezza dipende dalle regole Firestore (firestore.rules).
 
 export const firebaseConfig = {
-  apiKey: "INSERISCI_API_KEY",
-  authDomain: "INSERISCI_PROJECT_ID.firebaseapp.com",
-  projectId: "INSERISCI_PROJECT_ID",
-  appId: "INSERISCI_APP_ID",
+  apiKey: "AIzaSyClR9O3A_YFtNBb3gAhz-2qvnZ3W_C_oY8",
+  authDomain: "secretsanta-75cff.firebaseapp.com",
+  projectId: "secretsanta-75cff",
+  appId: "1:480656553580:web:bc076a1bb79c4b3901ca49",
 };
 
 // Versione dell'SDK Firebase caricato da CDN (usata da index.html e admin.html).

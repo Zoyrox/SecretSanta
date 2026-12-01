@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { recuperaDestinatario, decifraNome, normalizzaCodice } from "../../js/crypto.js";
+import { recuperaDestinatario, decifraNome, normalizzaCodice, offuscaDestinatario } from "../../js/crypto.js";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const QUI = path.dirname(fileURLToPath(import.meta.url));
@@ -206,6 +206,64 @@ try {
       assert.ok(!riga.includes(persone.get(r).name) || persone.get(r).name.includes(persone.get(g).name) || persone.get(g).name.includes(persone.get(r).name));
     }
     ok("nel pannello non compare nessun abbinamento (né nomi accanto, né codici, né dati cifrati nel DOM)");
+  }
+
+  // -- verifica dell'estrazione: solo l'esito, mai chi regala a chi
+  {
+    const nomi = [...persone.values()].map((p) => p.name);
+    const leggiEsito = async () => {
+      await admin.click("#btn-verifica");
+      await admin.waitForSelector("dialog[open]");
+      const t = await admin.textContent("dialog");
+      assert.ok(!nomi.some((n) => t.includes(n)), "l'esito della verifica non deve contenere nomi");
+      await admin.click("dialog .bottone");
+      await admin.waitForSelector("dialog[open]", { state: "detached" }).catch(() => {});
+      return t;
+    };
+    assert.match(await leggiEsito(), /Verifica superata/);
+    ok("«Verifica estrazione»: esito positivo, senza nomi né abbinamenti");
+
+    // prova negativa: simulo un'estrazione corrotta (due persone con lo stesso destinatario)
+    const [gA, gB] = [...m.keys()];
+    const originale = (await leggiTutto(edId)).segreti.get(gB).receiverEnc;
+    await dati((db) => updateDoc(doc(db, "editions", edId, "secrets", gB), { receiverEnc: "x" }));
+    await dati(async (db) => updateDoc(doc(db, "editions", edId, "secrets", gB), { receiverEnc: await offuscaDestinatario(edId, gB, m.get(gA)) }));
+    await admin.waitForTimeout(900);
+    const t2 = await leggiEsito();
+    assert.match(t2, /Verifica NON superata/);
+    assert.match(t2, /più di un regalo|se stesso|nome sbagliato/);
+    await dati((db) => updateDoc(doc(db, "editions", edId, "secrets", gB), { receiverEnc: originale }));
+    await admin.waitForTimeout(900);
+    assert.match(await leggiEsito(), /Verifica superata/);
+    ok("«Verifica estrazione»: riconosce un'estrazione corrotta (destinatario ripetuto) e poi torna positiva dopo il ripristino");
+  }
+
+  // -- «Ha estratto me?»: sì/no su una sola persona, mai altro
+  {
+    const nomi = [...persone.values()].map((p) => p.name);
+    const io = [...m.keys()][0];
+    const donatore = [...m].find(([, r]) => r === io)[0]; // chi ha estratto "io"
+    const altro = [...m.keys()].find((x) => x !== io && x !== donatore); // uno che NON ha estratto "io"
+    const controlla = async (chi) => {
+      await admin.click("#btn-controlla");
+      await admin.waitForSelector("dialog[open]");
+      await admin.selectOption("#c-io", io);
+      await admin.selectOption("#c-altro", chi);
+      await admin.click("dialog .bottone.verde");
+      await admin.waitForFunction(() => /(Sì|No), (ha|non ha) estratto te/.test(document.querySelector("dialog")?.textContent || ""));
+      const t = await admin.textContent("dialog");
+      await admin.click("dialog .bottone");
+      await admin.waitForSelector("dialog[open]", { state: "detached" }).catch(() => {});
+      return t;
+    };
+    const si = await controlla(donatore);
+    assert.match(si, /Sì, ha estratto te/);
+    assert.ok(si.includes(persone.get(donatore).name + " deve fare il regalo a te"));
+    const no = await controlla(altro);
+    assert.match(no, /No, non ha estratto te/);
+    // la risposta "no" non rivela a chi lo fa: nessun altro nome oltre a quello controllato
+    assert.ok(!nomi.filter((n) => n !== persone.get(altro).name && !persone.get(altro).name.includes(n) && !n.includes(persone.get(altro).name)).some((n) => no.includes(n)), "il «no» non deve contenere altri nomi");
+    ok("«Ha estratto me?»: sì per chi mi ha estratto, no per un altro, e il «no» non rivela altri nomi");
   }
 
   // -- WhatsApp

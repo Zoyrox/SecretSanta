@@ -8,7 +8,7 @@
 import { avviaAdmin, configurato } from "./firebase-client.js";
 import { estrai } from "./draw.js";
 import {
-  generaCodice, formattaCodice, idDaCodice, cifraNome, offuscaDestinatario, recuperaDestinatario, idCasuale,
+  generaCodice, formattaCodice, idDaCodice, cifraNome, decifraNome, normalizzaCodice, offuscaDestinatario, recuperaDestinatario, idCasuale,
 } from "./crypto.js";
 import { normalizzaTelefono, mostraTelefono } from "./phone.js";
 
@@ -45,14 +45,17 @@ function dialogo({ titolo, corpo, ok = "OK", annulla = "Annulla", pericolo = fal
   return new Promise((risolvi) => {
     const dlg = $("dlg");
     let fatto = false;
-    const chiudi = (v) => { if (fatto) return; fatto = true; if (dlg.open) dlg.close(); risolvi(v); };
+    // Se due dialoghi si aprono uno dopo l'altro, l'evento "close" del primo arriva quando il secondo è già aperto:
+    // va ignorato, altrimenti chiuderebbe il secondo appena comparso.
+    const alChiudere = () => { if (dlg.open) return; chiudi(false); };
+    const chiudi = (v) => { if (fatto) return; fatto = true; dlg.removeEventListener("close", alChiudere); if (dlg.open) dlg.close(); risolvi(v); };
     const bOk = h("button", {
       class: "bottone " + (pericolo ? "" : "verde"), type: "button",
       onclick: () => { if (valida && !valida()) return; chiudi(true); },
     }, ok);
     const bNo = h("button", { class: "bottone chiaro", type: "button", onclick: () => chiudi(false) }, annulla);
     dlg.replaceChildren(h("h2", {}, titolo), corpo, h("div", { class: "azioni" }, annulla ? bNo : null, bOk));
-    dlg.addEventListener("close", () => chiudi(false), { once: true });
+    dlg.addEventListener("close", alChiudere);
     dlg.showModal();
   });
 }
@@ -172,7 +175,7 @@ function selezionaEdizione(id) {
       disegna();
     }, gestisci),
     fs.onSnapshot(fs.query(fs.collection(sdk.db, "codes"), fs.where("editionId", "==", id)), (snap) => {
-      S.codici = new Map(snap.docs.map((d) => { const x = d.data(); return [x.giverId, { id: d.id, used: !!x.used, usedAt: x.usedAt }]; }));
+      S.codici = new Map(snap.docs.map((d) => { const x = d.data(); return [x.giverId, { id: d.id, used: !!x.used, usedAt: x.usedAt, cif: { salt: x.salt, iv: x.iv, ct: x.ct } }]; }));
       disegna();
     }, gestisci),
   );
@@ -251,6 +254,8 @@ function disegna() {
   bE.disabled = nPers < 3;
   $("nota-estrazione").textContent = nPers < 3 ? "Servono almeno 3 partecipanti." : "";
   $("btn-gruppo").disabled = false;
+  $("btn-verifica").classList.toggle("nascosto", !(ed.drawn && !stantio));
+  $("btn-controlla").classList.toggle("nascosto", !(ed.drawn && !stantio && !sola));
 }
 
 function rigaPersona(id, p, ed, sola, stantio) {
@@ -498,6 +503,89 @@ async function eseguiEstrazione(vietaReciproci) {
   batch.update(rif.ed(), { drawn: true, stale: false, drawnAt: fs.serverTimestamp(), vietaReciproci });
   await batch.commit();
 }
+
+// ------------------------------------------------------------------ verifica dell'estrazione
+// Controlla nel browser che l'estrazione sia valida e coerente con i codici, e mostra SOLO l'esito:
+// mai chi regala a chi, mai nomi.
+async function calcolaVerifica(ed) {
+  const ids = [...S.persone.keys()];
+  const problemi = new Set();
+  const riceventi = new Map();
+  for (const id of ids) {
+    const seg = S.segreti.get(id), cod = S.codici.get(id);
+    if (!seg || !cod) { problemi.add("a qualcuno manca il codice"); continue; }
+    let r;
+    try { r = await recuperaDestinatario(ed.id, id, seg.receiverEnc); } catch { problemi.add("alcuni dati dell'estrazione non si leggono"); continue; }
+    if (!S.persone.has(r)) problemi.add("un destinatario non è più nell'elenco");
+    if (r === id) problemi.add("qualcuno ha estratto se stesso");
+    riceventi.set(id, r);
+    try {
+      const norm = normalizzaCodice(seg.code);
+      if ((await idDaCodice(norm)) !== cod.id) problemi.add("un codice da inviare non corrisponde a quello salvato");
+      const nome = await decifraNome(cod.cif, norm);
+      if (!S.persone.has(r) || S.persone.get(r).name !== nome) problemi.add("un codice mostrerebbe un nome sbagliato");
+    } catch { problemi.add("un codice non si apre"); }
+  }
+  const conta = new Map();
+  for (const r of riceventi.values()) conta.set(r, (conta.get(r) || 0) + 1);
+  if (riceventi.size !== ids.length || conta.size !== ids.length || [...conta.values()].some((n) => n !== 1)) {
+    problemi.add("qualcuno riceve più di un regalo oppure nessuno");
+  }
+  if (ed.vietaReciproci) for (const [g, r] of riceventi) if (riceventi.get(r) === g) { problemi.add("ci sono scambi reciproci, che avevi vietato"); break; }
+  return { n: ids.length, problemi: [...problemi] };
+}
+
+$("btn-verifica").addEventListener("click", async () => {
+  const ed = edizione();
+  let esito;
+  try { esito = await calcolaVerifica(ed); } catch (e) { return errore(e, "Verifica non riuscita"); }
+  const ok = esito.problemi.length === 0;
+  await dialogo({
+    titolo: ok ? "Verifica superata" : "Verifica NON superata",
+    corpo: ok
+      ? h("div", {},
+          h("p", {}, `Su ${esito.n} partecipanti: ognuno regala a una persona diversa e riceve da una sola.`),
+          h("p", {}, "Nessuno ha estratto se stesso" + (ed.vietaReciproci ? " e non ci sono scambi reciproci" : "") + "."),
+          h("p", {}, "Ogni codice mostrerà il nome giusto."),
+          h("p", { class: "tenue" }, "Il controllo è fatto nel tuo browser: non vedi né viene registrato chi regala a chi."))
+      : h("div", {}, h("p", {}, "Ho trovato dei problemi:"), h("ul", {}, esito.problemi.map((x) => h("li", {}, x))), h("p", {}, "Premi «Rifai estrazione» e rimanda i nuovi codici.")),
+    ok: "Ok", annulla: "", pericolo: !ok,
+  });
+});
+
+// ------------------------------------------------------------------ "Ha estratto me?"
+// Eccezione voluta dall'organizzatore, che partecipa anche lui: scegli chi sei tu e quale persona
+// controllare. La risposta è solo sì/no su quella persona (più se ha già aperto il codice): non viene
+// mai mostrato altro dell'abbinamento. Nulla viene registrato.
+$("btn-controlla").addEventListener("click", async () => {
+  const ed = edizione();
+  const ordinati = [...S.persone.entries()].sort((a, b) => (a[1].name || "").localeCompare(b[1].name || "", "it"));
+  const scelte = (id) => h("select", { id, class: "campo" }, h("option", { value: "" }, "Scegli…"), ordinati.map(([k, p]) => h("option", { value: k }, p.name)));
+  const selIo = scelte("c-io"), selAltro = scelte("c-altro");
+  const corpo = h("div", {},
+    h("p", {}, "Scopri se una persona ha estratto proprio te. La risposta è solo sì o no: non vedi nessun altro abbinamento."),
+    h("label", { for: "c-io" }, "Tu sei"), selIo,
+    h("label", { for: "c-altro" }, "Persona da controllare"), selAltro,
+    h("p", { class: "tenue", style: "margin-top:12px" }, "Attenzione: se la risposta è sì, saprai chi ti fa il regalo. Se è no, non scopri nulla di più."));
+  const ok = await dialogo({ titolo: "Ha estratto me?", corpo, ok: "Controlla", valida: () => selIo.value && selAltro.value && selIo.value !== selAltro.value });
+  if (!ok) return;
+  const io = selIo.value, altro = selAltro.value;
+  let risposta;
+  try {
+    const seg = S.segreti.get(altro);
+    if (!seg || ed.stale) return toast("Rifai prima l'estrazione.", true);
+    risposta = (await recuperaDestinatario(ed.id, altro, seg.receiverEnc)) === io; // solo locale
+  } catch (e) { return errore(e, "Controllo non riuscito"); }
+  const nome = S.persone.get(altro).name;
+  const cod = S.codici.get(altro);
+  await dialogo({
+    titolo: risposta ? "Sì, ha estratto te" : "No, non ha estratto te",
+    corpo: h("div", {},
+      h("p", {}, risposta ? `${nome} deve fare il regalo a te.` : `${nome} non deve fare il regalo a te. Non so e non ti dico a chi lo fa.`),
+      h("p", { class: "tenue" }, cod && cod.used ? `${nome} ha già aperto il suo codice.` : `${nome} non ha ancora aperto il suo codice.`)),
+    ok: "Ok", annulla: "",
+  });
+});
 
 // ------------------------------------------------------------------ nuovo codice (stesso abbinamento, senza mostrarlo)
 async function nuovoCodice(id) {

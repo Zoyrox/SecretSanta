@@ -45,14 +45,17 @@ function dialogo({ titolo, corpo, ok = "OK", annulla = "Annulla", pericolo = fal
   return new Promise((risolvi) => {
     const dlg = $("dlg");
     let fatto = false;
-    const chiudi = (v) => { if (fatto) return; fatto = true; if (dlg.open) dlg.close(); risolvi(v); };
+    // Se due dialoghi si aprono uno dopo l'altro, l'evento "close" del primo arriva quando il secondo è già aperto:
+    // va ignorato, altrimenti chiuderebbe il secondo appena comparso.
+    const alChiudere = () => { if (dlg.open) return; chiudi(false); };
+    const chiudi = (v) => { if (fatto) return; fatto = true; dlg.removeEventListener("close", alChiudere); if (dlg.open) dlg.close(); risolvi(v); };
     const bOk = h("button", {
       class: "bottone " + (pericolo ? "" : "verde"), type: "button",
       onclick: () => { if (valida && !valida()) return; chiudi(true); },
     }, ok);
     const bNo = h("button", { class: "bottone chiaro", type: "button", onclick: () => chiudi(false) }, annulla);
     dlg.replaceChildren(h("h2", {}, titolo), corpo, h("div", { class: "azioni" }, annulla ? bNo : null, bOk));
-    dlg.addEventListener("close", () => chiudi(false), { once: true });
+    dlg.addEventListener("close", alChiudere);
     dlg.showModal();
   });
 }
@@ -252,6 +255,7 @@ function disegna() {
   $("nota-estrazione").textContent = nPers < 3 ? "Servono almeno 3 partecipanti." : "";
   $("btn-gruppo").disabled = false;
   $("btn-verifica").classList.toggle("nascosto", !(ed.drawn && !stantio));
+  $("btn-controlla").classList.toggle("nascosto", !(ed.drawn && !stantio && !sola));
 }
 
 function rigaPersona(id, p, ed, sola, stantio) {
@@ -546,6 +550,40 @@ $("btn-verifica").addEventListener("click", async () => {
           h("p", { class: "tenue" }, "Il controllo è fatto nel tuo browser: non vedi né viene registrato chi regala a chi."))
       : h("div", {}, h("p", {}, "Ho trovato dei problemi:"), h("ul", {}, esito.problemi.map((x) => h("li", {}, x))), h("p", {}, "Premi «Rifai estrazione» e rimanda i nuovi codici.")),
     ok: "Ok", annulla: "", pericolo: !ok,
+  });
+});
+
+// ------------------------------------------------------------------ "Ha estratto me?"
+// Eccezione voluta dall'organizzatore, che partecipa anche lui: scegli chi sei tu e quale persona
+// controllare. La risposta è solo sì/no su quella persona (più se ha già aperto il codice): non viene
+// mai mostrato altro dell'abbinamento. Nulla viene registrato.
+$("btn-controlla").addEventListener("click", async () => {
+  const ed = edizione();
+  const ordinati = [...S.persone.entries()].sort((a, b) => (a[1].name || "").localeCompare(b[1].name || "", "it"));
+  const scelte = (id) => h("select", { id, class: "campo" }, h("option", { value: "" }, "Scegli…"), ordinati.map(([k, p]) => h("option", { value: k }, p.name)));
+  const selIo = scelte("c-io"), selAltro = scelte("c-altro");
+  const corpo = h("div", {},
+    h("p", {}, "Scopri se una persona ha estratto proprio te. La risposta è solo sì o no: non vedi nessun altro abbinamento."),
+    h("label", { for: "c-io" }, "Tu sei"), selIo,
+    h("label", { for: "c-altro" }, "Persona da controllare"), selAltro,
+    h("p", { class: "tenue", style: "margin-top:12px" }, "Attenzione: se la risposta è sì, saprai chi ti fa il regalo. Se è no, non scopri nulla di più."));
+  const ok = await dialogo({ titolo: "Ha estratto me?", corpo, ok: "Controlla", valida: () => selIo.value && selAltro.value && selIo.value !== selAltro.value });
+  if (!ok) return;
+  const io = selIo.value, altro = selAltro.value;
+  let risposta;
+  try {
+    const seg = S.segreti.get(altro);
+    if (!seg || ed.stale) return toast("Rifai prima l'estrazione.", true);
+    risposta = (await recuperaDestinatario(ed.id, altro, seg.receiverEnc)) === io; // solo locale
+  } catch (e) { return errore(e, "Controllo non riuscito"); }
+  const nome = S.persone.get(altro).name;
+  const cod = S.codici.get(altro);
+  await dialogo({
+    titolo: risposta ? "Sì, ha estratto te" : "No, non ha estratto te",
+    corpo: h("div", {},
+      h("p", {}, risposta ? `${nome} deve fare il regalo a te.` : `${nome} non deve fare il regalo a te. Non so e non ti dico a chi lo fa.`),
+      h("p", { class: "tenue" }, cod && cod.used ? `${nome} ha già aperto il suo codice.` : `${nome} non ha ancora aperto il suo codice.`)),
+    ok: "Ok", annulla: "",
   });
 });
 

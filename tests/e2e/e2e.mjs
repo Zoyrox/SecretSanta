@@ -238,6 +238,34 @@ try {
     ok("«Verifica estrazione»: riconosce un'estrazione corrotta (destinatario ripetuto) e poi torna positiva dopo il ripristino");
   }
 
+  // -- «Ha estratto me?»: sì/no su una sola persona, mai altro
+  {
+    const nomi = [...persone.values()].map((p) => p.name);
+    const io = [...m.keys()][0];
+    const donatore = [...m].find(([, r]) => r === io)[0]; // chi ha estratto "io"
+    const altro = [...m.keys()].find((x) => x !== io && x !== donatore); // uno che NON ha estratto "io"
+    const controlla = async (chi) => {
+      await admin.click("#btn-controlla");
+      await admin.waitForSelector("dialog[open]");
+      await admin.selectOption("#c-io", io);
+      await admin.selectOption("#c-altro", chi);
+      await admin.click("dialog .bottone.verde");
+      await admin.waitForFunction(() => /(Sì|No), (ha|non ha) estratto te/.test(document.querySelector("dialog")?.textContent || ""));
+      const t = await admin.textContent("dialog");
+      await admin.click("dialog .bottone");
+      await admin.waitForSelector("dialog[open]", { state: "detached" }).catch(() => {});
+      return t;
+    };
+    const si = await controlla(donatore);
+    assert.match(si, /Sì, ha estratto te/);
+    assert.ok(si.includes(persone.get(donatore).name + " deve fare il regalo a te"));
+    const no = await controlla(altro);
+    assert.match(no, /No, non ha estratto te/);
+    // la risposta "no" non rivela a chi lo fa: nessun altro nome oltre a quello controllato
+    assert.ok(!nomi.filter((n) => n !== persone.get(altro).name && !persone.get(altro).name.includes(n) && !n.includes(persone.get(altro).name)).some((n) => no.includes(n)), "il «no» non deve contenere altri nomi");
+    ok("«Ha estratto me?»: sì per chi mi ha estratto, no per un altro, e il «no» non rivela altri nomi");
+  }
+
   // -- WhatsApp
   {
     const [g0] = [...m.keys()];
